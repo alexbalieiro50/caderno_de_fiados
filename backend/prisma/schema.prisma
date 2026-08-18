@@ -1,0 +1,131 @@
+// ==========================================================
+// SCHEMA - Sistema de Fiado Digital
+// PostgreSQL + Prisma ORM
+// ==========================================================
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ----------------------------------------------------------
+// COMERCIANTE (multi-tenant: cada loja/dono tem seus dados isolados)
+// ----------------------------------------------------------
+model Comerciante {
+  id            String   @id @default(uuid())
+  nomeLoja      String   @map("nome_loja")
+  email         String   @unique
+  senhaHash     String   @map("senha_hash")
+  telefone      String?
+  chavePix      String?  @map("chave_pix") // usada no comprovante de cobrança
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  clientes      Cliente[]
+  produtos      Produto[]
+  transacoes    Transacao[]
+
+  @@map("comerciantes")
+}
+
+// ----------------------------------------------------------
+// CLIENTE (quem compra fiado)
+// ----------------------------------------------------------
+model Cliente {
+  id             String   @id @default(uuid())
+  comercianteId  String   @map("comerciante_id")
+  nome           String
+  apelido        String?
+  telefone       String?  // usado para gerar link wa.me
+  observacao     String?
+  ativo          Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  comerciante    Comerciante  @relation(fields: [comercianteId], references: [id], onDelete: Cascade)
+  transacoes     Transacao[]
+
+  // saldo devedor é CALCULADO (não armazenado) a partir das transações,
+  // para evitar inconsistência. Ver view/queries no backend.
+
+  @@index([comercianteId, nome])
+  @@index([comercianteId, apelido])
+  @@map("clientes")
+}
+
+// ----------------------------------------------------------
+// PRODUTO (catálogo do comerciante, associado a código de barras)
+// ----------------------------------------------------------
+model Produto {
+  id             String   @id @default(uuid())
+  comercianteId  String   @map("comerciante_id")
+  codigoBarras   String?  @map("codigo_barras") // null = produto avulso/manual
+  nome           String
+  preco          Decimal  @db.Decimal(10, 2)
+  ativo          Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  comerciante    Comerciante    @relation(fields: [comercianteId], references: [id], onDelete: Cascade)
+  itensTransacao ItemTransacao[]
+
+  // um código de barras é único DENTRO da loja do comerciante
+  @@unique([comercianteId, codigoBarras])
+  @@index([comercianteId, nome])
+  @@map("produtos")
+}
+
+// ----------------------------------------------------------
+// TRANSACAO (uma "linha" no extrato do cliente: compra ou pagamento)
+// ----------------------------------------------------------
+enum TipoTransacao {
+  COMPRA
+  PAGAMENTO
+}
+
+enum FormaPagamento {
+  DINHEIRO
+  PIX
+  CARTAO
+  OUTRO
+}
+
+model Transacao {
+  id             String          @id @default(uuid())
+  comercianteId  String          @map("comerciante_id")
+  clienteId      String          @map("cliente_id")
+  tipo           TipoTransacao
+  valorTotal     Decimal         @db.Decimal(10, 2) @map("valor_total")
+  formaPagamento FormaPagamento? @map("forma_pagamento") // só usado quando tipo = PAGAMENTO
+  observacao     String?
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  comerciante    Comerciante      @relation(fields: [comercianteId], references: [id], onDelete: Cascade)
+  cliente        Cliente          @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  itens          ItemTransacao[]  // só populado quando tipo = COMPRA
+
+  @@index([clienteId, createdAt])
+  @@map("transacoes")
+}
+
+// ----------------------------------------------------------
+// ITEM_TRANSACAO (cada produto dentro de uma COMPRA)
+// ----------------------------------------------------------
+model ItemTransacao {
+  id             String   @id @default(uuid())
+  transacaoId    String   @map("transacao_id")
+  produtoId      String?  @map("produto_id") // null = item avulso digitado na hora
+  descricao      String   // snapshot do nome (preserva histórico mesmo se produto mudar)
+  quantidade     Decimal  @db.Decimal(10, 3) @default(1)
+  precoUnitario  Decimal  @db.Decimal(10, 2) @map("preco_unitario")
+  subtotal       Decimal  @db.Decimal(10, 2) // quantidade * precoUnitario
+
+  transacao      Transacao @relation(fields: [transacaoId], references: [id], onDelete: Cascade)
+  produto        Produto?  @relation(fields: [produtoId], references: [id], onDelete: SetNull)
+
+  @@map("itens_transacao")
+}
