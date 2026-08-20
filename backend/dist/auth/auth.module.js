@@ -14,6 +14,7 @@ const auth_controller_1 = require("./auth.controller");
 const auth_service_1 = require("./auth.service");
 const jwt_strategy_1 = require("./strategies/jwt.strategy");
 const prisma_service_1 = require("../prisma/prisma.service");
+const jwt_secret_1 = require("../jwt-secret");
 let AuthModule = class AuthModule {
 };
 exports.AuthModule = AuthModule;
@@ -22,7 +23,7 @@ exports.AuthModule = AuthModule = __decorate([
         imports: [
             passport_1.PassportModule,
             jwt_1.JwtModule.register({
-                secret: process.env.JWT_SECRET ?? "troque-esta-chave-em-producao",
+                secret: (0, jwt_secret_1.obterJwtSecret)(),
                 signOptions: { expiresIn: "7d" },
             }),
         ],

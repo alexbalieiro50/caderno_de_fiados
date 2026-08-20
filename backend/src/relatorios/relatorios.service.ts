@@ -23,6 +23,8 @@ export interface ResumoFinanceiro {
   /** Saldo devedor somado de TODOS os clientes, sempre "hoje" — não é filtrado pelo período,
    * porque é uma foto do estado atual da loja, não um evento que aconteceu dentro do período. */
   saldoTotalEmAberto: number;
+  /** Total de clientes ativos cadastrados (não filtrado por período — é uma contagem total). */
+  totalClientesAtivos: number;
   produtosMaisVendidos: ProdutoMaisVendido[];
   maioresDevedores: ClienteDevedor[];
 }
@@ -42,6 +44,7 @@ export class RelatoriosService {
       saldoTotalEmAberto,
       produtosMaisVendidos,
       maioresDevedores,
+      totalClientesAtivos,
     ] = await Promise.all([
       this.prisma.transacao.aggregate({
         where: {
@@ -63,6 +66,7 @@ export class RelatoriosService {
       this.calcularSaldoTotalEmAberto(comercianteId),
       this.produtosMaisVendidos(comercianteId, dataInicio, dataFim),
       this.maioresDevedores(comercianteId),
+      this.prisma.cliente.count({ where: { comercianteId, ativo: true } }),
     ]);
 
     const totalVendido = Number(vendasAgg._sum.valorTotal ?? 0);
@@ -81,6 +85,7 @@ export class RelatoriosService {
       ),
       totalRecebido: Number(totalRecebido.toFixed(2)),
       saldoTotalEmAberto,
+      totalClientesAtivos,
       produtosMaisVendidos,
       maioresDevedores,
     };

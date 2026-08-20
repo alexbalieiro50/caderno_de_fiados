@@ -3,14 +3,22 @@
 /**
  * Tela inicial de verdade, que aparece depois do login — antes disso o app
  * pulava direto pra lista de clientes, sem dar nenhuma visão geral do negócio.
- * Mostra o resumo do dia e quem está devendo, com atalhos pro resto do app.
+ * Mostra o resumo do dia, quem está devendo e os clientes cadastrados,
+ * com atalhos pro resto do app.
  */
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Menu, Search, Plus, TrendingUp, Calendar, Users } from "lucide-react";
+import { Menu, Plus, TrendingUp, Calendar, Users } from "lucide-react";
 
-import { buscarResumoFinanceiro, buscarPerfil, type ResumoFinanceiro, type PerfilComerciante } from "@/lib/api";
+import {
+  buscarResumoFinanceiro,
+  buscarPerfil,
+  listarClientes,
+  type ResumoFinanceiro,
+  type PerfilComerciante,
+  type ClienteComSaldo,
+} from "@/lib/api";
 import { formatarMoeda } from "@/lib/formatters";
 import { mensagemErro } from "@/lib/utils";
 import { toast } from "@/components/ui/use-toast";
@@ -20,6 +28,9 @@ export default function InicioPage() {
 
   const [resumo, setResumo] = useState<ResumoFinanceiro | null>(null);
   const [perfil, setPerfil] = useState<PerfilComerciante | null>(null);
+  const [clientesRecentes, setClientesRecentes] = useState<ClienteComSaldo[]>(
+    [],
+  );
   const [carregando, setCarregando] = useState(true);
   const [menuAberto, setMenuAberto] = useState(false);
 
@@ -30,14 +41,20 @@ export default function InicioPage() {
         const inicioHoje = new Date(hoje);
         inicioHoje.setHours(0, 0, 0, 0);
 
-        const [dadosResumo, dadosPerfil] = await Promise.all([
+        const [dadosResumo, dadosPerfil, dadosClientes] = await Promise.all([
           buscarResumoFinanceiro(inicioHoje, hoje),
           buscarPerfil(),
+          listarClientes(),
         ]);
         setResumo(dadosResumo);
         setPerfil(dadosPerfil);
+        setClientesRecentes(dadosClientes.slice(0, 5));
       } catch (err) {
-        toast({ title: "Erro ao carregar seu resumo", description: mensagemErro(err), variant: "destructive" });
+        toast({
+          title: "Erro ao carregar seu resumo",
+          description: mensagemErro(err),
+          variant: "destructive",
+        });
       } finally {
         setCarregando(false);
       }
@@ -50,10 +67,16 @@ export default function InicioPage() {
   return (
     <div className="flex flex-col min-h-dvh bg-neutral-50">
       <header className="sticky top-0 z-10 bg-white border-b px-4 py-3 flex items-center justify-between">
-        <button onClick={() => setMenuAberto(true)} className="p-1 -ml-1" aria-label="Abrir menu">
+        <button
+          onClick={() => setMenuAberto(true)}
+          className="p-1 -ml-1"
+          aria-label="Abrir menu"
+        >
           <Menu className="w-5 h-5" />
         </button>
-        <p className="font-bold text-neutral-900">{perfil?.nomeLoja ?? "Minha loja"}</p>
+        <p className="font-bold text-neutral-900">
+          {perfil?.nomeLoja ?? "Minha loja"}
+        </p>
         <button
           onClick={() => router.push("/configuracoes")}
           className="w-8 h-8 rounded-full bg-neutral-900 text-white text-xs font-semibold flex items-center justify-center"
@@ -63,14 +86,18 @@ export default function InicioPage() {
         </button>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
+      <main className="flex-1 overflow-y-auto px-4 py-5 space-y-5 pb-24">
         <div>
           <p className="text-sm text-neutral-500">Visão geral</p>
-          <h1 className="text-2xl font-bold">Olá{primeiroNome ? `, ${primeiroNome}` : ""}!</h1>
+          <h1 className="text-2xl font-bold">
+            Olá{primeiroNome ? `, ${primeiroNome}` : ""}!
+          </h1>
         </div>
 
         {carregando ? (
-          <p className="text-sm text-neutral-400 text-center py-10">Carregando...</p>
+          <p className="text-sm text-neutral-400 text-center py-10">
+            Carregando...
+          </p>
         ) : (
           <>
             {/* Card de destaque: recebido hoje */}
@@ -79,36 +106,58 @@ export default function InicioPage() {
                 <Calendar className="w-4 h-4" />
                 Recebido hoje
               </div>
-              <p className="text-3xl font-bold mt-1">{formatarMoeda(resumo?.totalRecebido ?? 0)}</p>
-              <p className="text-white/60 text-xs mt-2">em pagamentos de fiado</p>
+              <p className="text-3xl font-bold mt-1">
+                {formatarMoeda(resumo?.totalRecebido ?? 0)}
+              </p>
+              <p className="text-white/60 text-xs mt-2">
+                em pagamentos de fiado
+              </p>
             </div>
 
             {/* Cards secundários */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2.5">
               <button
                 onClick={() => router.push("/clientes")}
-                className="bg-white rounded-2xl p-4 shadow-sm text-left active:bg-neutral-50"
+                className="bg-white rounded-2xl p-3.5 shadow-sm text-left active:bg-neutral-50"
               >
                 <Users className="w-4 h-4 text-neutral-400 mb-2" />
-                <p className="text-xs text-neutral-500">A receber</p>
-                <p className="text-xl font-bold text-red-600">{formatarMoeda(resumo?.saldoTotalEmAberto ?? 0)}</p>
+                <p className="text-[11px] text-neutral-500">A receber</p>
+                <p className="text-base font-bold text-red-600 leading-tight">
+                  {formatarMoeda(resumo?.saldoTotalEmAberto ?? 0)}
+                </p>
               </button>
               <button
                 onClick={() => router.push("/relatorios")}
-                className="bg-white rounded-2xl p-4 shadow-sm text-left active:bg-neutral-50"
+                className="bg-white rounded-2xl p-3.5 shadow-sm text-left active:bg-neutral-50"
               >
                 <TrendingUp className="w-4 h-4 text-neutral-400 mb-2" />
-                <p className="text-xs text-neutral-500">Vendido hoje</p>
-                <p className="text-xl font-bold">{formatarMoeda(resumo?.totalVendido ?? 0)}</p>
-                <p className="text-[11px] text-neutral-400 mt-0.5">{resumo?.numeroVendas ?? 0} vendas</p>
+                <p className="text-[11px] text-neutral-500">Vendido hoje</p>
+                <p className="text-base font-bold leading-tight">
+                  {formatarMoeda(resumo?.totalVendido ?? 0)}
+                </p>
+              </button>
+              <button
+                onClick={() => router.push("/clientes")}
+                className="bg-white rounded-2xl p-3.5 shadow-sm text-left active:bg-neutral-50"
+              >
+                <Users className="w-4 h-4 text-neutral-400 mb-2" />
+                <p className="text-[11px] text-neutral-500">Clientes</p>
+                <p className="text-base font-bold leading-tight">
+                  {resumo?.totalClientesAtivos ?? 0}
+                </p>
               </button>
             </div>
 
             {/* Clientes em atraso (maiores devedores) */}
             <section>
               <div className="flex items-center justify-between mb-2">
-                <h2 className="font-semibold text-neutral-800">Quem mais deve agora</h2>
-                <button onClick={() => router.push("/relatorios")} className="text-xs text-neutral-500 underline">
+                <h2 className="font-semibold text-neutral-800">
+                  Quem mais deve agora
+                </h2>
+                <button
+                  onClick={() => router.push("/relatorios")}
+                  className="text-xs text-neutral-500 underline"
+                >
                   Ver tudo
                 </button>
               </div>
@@ -124,7 +173,9 @@ export default function InicioPage() {
                       <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-xs font-semibold text-neutral-600 shrink-0 mr-3">
                         {cliente.nome.slice(0, 2).toUpperCase()}
                       </div>
-                      <span className="flex-1 font-medium truncate">{cliente.nome}</span>
+                      <span className="flex-1 font-medium truncate">
+                        {cliente.nome}
+                      </span>
                       <span className="font-semibold text-red-600 text-sm shrink-0">
                         {formatarMoeda(cliente.saldoDevedor)}
                       </span>
@@ -137,27 +188,61 @@ export default function InicioPage() {
                 </p>
               )}
             </section>
+
+            {/* Clientes cadastrados recentemente */}
+            <section>
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="font-semibold text-neutral-800">Clientes</h2>
+                <button
+                  onClick={() => router.push("/clientes")}
+                  className="text-xs text-neutral-500 underline"
+                >
+                  Ver todos
+                </button>
+              </div>
+
+              {clientesRecentes.length > 0 ? (
+                <div className="space-y-2">
+                  {clientesRecentes.map((cliente) => (
+                    <button
+                      key={cliente.id}
+                      onClick={() => router.push(`/clientes/${cliente.id}`)}
+                      className="w-full flex items-center justify-between bg-white rounded-xl px-4 py-3 shadow-sm active:bg-neutral-50 text-left"
+                    >
+                      <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-xs font-semibold text-neutral-600 shrink-0 mr-3">
+                        {cliente.nome.slice(0, 2).toUpperCase()}
+                      </div>
+                      <span className="flex-1 font-medium truncate">
+                        {cliente.nome}
+                      </span>
+                      <span
+                        className={`text-xs font-semibold shrink-0 ${cliente.saldoDevedor > 0 ? "text-red-600" : "text-emerald-600"}`}
+                      >
+                        {cliente.saldoDevedor > 0
+                          ? formatarMoeda(cliente.saldoDevedor)
+                          : "Em dia"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-neutral-400 text-center py-8 bg-white rounded-xl">
+                  Nenhum cliente cadastrado ainda.
+                </p>
+              )}
+            </section>
           </>
         )}
       </main>
 
-      {/* Barra inferior fixa: busca de cliente + atalho de novo cliente, alcançável com o polegar */}
-      <footer className="sticky bottom-0 bg-white border-t px-4 py-3 flex items-center gap-2 safe-area-bottom">
-        <button
-          onClick={() => router.push("/clientes")}
-          className="flex-1 h-12 rounded-xl bg-neutral-100 flex items-center gap-2 px-3 text-sm text-neutral-500"
-        >
-          <Search className="w-4 h-4" />
-          Buscar cliente...
-        </button>
-        <button
-          onClick={() => router.push("/clientes/novo")}
-          className="w-12 h-12 rounded-xl bg-neutral-900 text-white flex items-center justify-center shrink-0"
-          aria-label="Novo cliente"
-        >
-          <Plus className="w-5 h-5" />
-        </button>
-      </footer>
+      {/* Atalho de novo cliente, flutuante — alcançável com o polegar */}
+      <button
+        onClick={() => router.push("/clientes/novo")}
+        className="fixed bottom-5 right-5 w-14 h-14 rounded-full bg-neutral-900 text-white flex items-center justify-center shadow-lg active:scale-95 transition"
+        aria-label="Novo cliente"
+      >
+        <Plus className="w-6 h-6" />
+      </button>
 
       {/* Menu lateral simples com o resto das telas */}
       {menuAberto && (
@@ -182,7 +267,10 @@ export default function InicioPage() {
               </button>
             ))}
           </div>
-          <div className="flex-1 bg-black/40" onClick={() => setMenuAberto(false)} />
+          <div
+            className="flex-1 bg-black/40"
+            onClick={() => setMenuAberto(false)}
+          />
         </div>
       )}
     </div>

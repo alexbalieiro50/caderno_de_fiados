@@ -10,6 +10,11 @@ import { Label } from "@/components/ui/label";
 import { buscarPerfil, atualizarPerfil } from "@/lib/api";
 import { toast } from "@/components/ui/use-toast";
 import { mensagemErro } from "@/lib/utils";
+import {
+  formatarTelefoneInput,
+  apenasDigitos,
+  telefoneValido,
+} from "@/lib/formatters";
 
 export default function ConfiguracoesPage() {
   const router = useRouter();
@@ -27,11 +32,17 @@ export default function ConfiguracoesPage() {
       try {
         const perfil = await buscarPerfil();
         setNomeLoja(perfil.nomeLoja);
-        setTelefone(perfil.telefone ?? "");
+        setTelefone(
+          perfil.telefone ? formatarTelefoneInput(perfil.telefone) : "",
+        );
         setChavePix(perfil.chavePix ?? "");
         setEmail(perfil.email);
       } catch (err) {
-        toast({ title: "Erro ao carregar dados da loja", description: mensagemErro(err), variant: "destructive" });
+        toast({
+          title: "Erro ao carregar dados da loja",
+          description: mensagemErro(err),
+          variant: "destructive",
+        });
       } finally {
         setCarregando(false);
       }
@@ -41,16 +52,27 @@ export default function ConfiguracoesPage() {
 
   const handleSalvar = async () => {
     if (!nomeLoja.trim()) return;
+    if (telefone && !telefoneValido(telefone)) {
+      toast({
+        title: "Telefone inválido",
+        description: "Digite um número com DDD (10 ou 11 dígitos).",
+      });
+      return;
+    }
     setSalvando(true);
     try {
       await atualizarPerfil({
         nomeLoja: nomeLoja.trim(),
-        telefone: telefone.trim() || undefined,
+        telefone: telefone ? apenasDigitos(telefone) : undefined,
         chavePix: chavePix.trim() || undefined,
       });
       toast({ title: "Dados da loja atualizados" });
     } catch (err) {
-      toast({ title: "Erro ao salvar", description: mensagemErro(err), variant: "destructive" });
+      toast({
+        title: "Erro ao salvar",
+        description: mensagemErro(err),
+        variant: "destructive",
+      });
     } finally {
       setSalvando(false);
     }
@@ -62,13 +84,21 @@ export default function ConfiguracoesPage() {
   };
 
   if (carregando) {
-    return <div className="flex items-center justify-center min-h-dvh text-sm text-neutral-400">Carregando...</div>;
+    return (
+      <div className="flex items-center justify-center min-h-dvh text-sm text-neutral-400">
+        Carregando...
+      </div>
+    );
   }
 
   return (
     <div className="flex flex-col min-h-dvh bg-neutral-50">
       <header className="sticky top-0 z-10 bg-white border-b px-4 py-3 flex items-center gap-3">
-        <button onClick={() => router.push("/inicio")} className="p-1 -ml-1" aria-label="Voltar">
+        <button
+          onClick={() => router.push("/inicio")}
+          className="p-1 -ml-1"
+          aria-label="Voltar"
+        >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <h1 className="text-lg font-bold">Dados da loja</h1>
@@ -76,17 +106,27 @@ export default function ConfiguracoesPage() {
 
       <main className="flex-1 px-4 py-4 space-y-4">
         <p className="text-xs text-neutral-500 -mt-1">
-          Esses dados aparecem no extrato em PDF e na mensagem de cobrança enviada pelo WhatsApp.
+          Esses dados aparecem no extrato em PDF e na mensagem de cobrança
+          enviada pelo WhatsApp.
         </p>
 
         <div className="space-y-1.5">
           <Label htmlFor="email">E-mail de acesso</Label>
-          <Input id="email" value={email} disabled className="bg-neutral-100 text-neutral-400" />
+          <Input
+            id="email"
+            value={email}
+            disabled
+            className="bg-neutral-100 text-neutral-400"
+          />
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="nomeLoja">Nome da loja *</Label>
-          <Input id="nomeLoja" value={nomeLoja} onChange={(e) => setNomeLoja(e.target.value)} />
+          <Input
+            id="nomeLoja"
+            value={nomeLoja}
+            onChange={(e) => setNomeLoja(e.target.value)}
+          />
         </div>
 
         <div className="space-y-1.5">
@@ -95,8 +135,8 @@ export default function ConfiguracoesPage() {
             id="telefone"
             inputMode="tel"
             value={telefone}
-            onChange={(e) => setTelefone(e.target.value)}
-            placeholder="Com DDD, ex: 11999999999"
+            onChange={(e) => setTelefone(formatarTelefoneInput(e.target.value))}
+            placeholder="(11) 91234-5678"
           />
         </div>
 
@@ -109,7 +149,8 @@ export default function ConfiguracoesPage() {
             placeholder="CPF, e-mail, telefone ou chave aleatória"
           />
           <p className="text-xs text-neutral-400">
-            Enviada junto com a cobrança no WhatsApp, pra o cliente já conseguir pagar na hora.
+            Enviada junto com a cobrança no WhatsApp, pra o cliente já conseguir
+            pagar na hora.
           </p>
         </div>
 

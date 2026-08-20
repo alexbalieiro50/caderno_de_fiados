@@ -18,7 +18,7 @@ let RelatoriosService = class RelatoriosService {
         this.prisma = prisma;
     }
     async resumo(comercianteId, dataInicio, dataFim) {
-        const [vendasAgg, pagamentosAgg, saldoTotalEmAberto, produtosMaisVendidos, maioresDevedores,] = await Promise.all([
+        const [vendasAgg, pagamentosAgg, saldoTotalEmAberto, produtosMaisVendidos, maioresDevedores, totalClientesAtivos,] = await Promise.all([
             this.prisma.transacao.aggregate({
                 where: {
                     comercianteId,
@@ -39,6 +39,7 @@ let RelatoriosService = class RelatoriosService {
             this.calcularSaldoTotalEmAberto(comercianteId),
             this.produtosMaisVendidos(comercianteId, dataInicio, dataFim),
             this.maioresDevedores(comercianteId),
+            this.prisma.cliente.count({ where: { comercianteId, ativo: true } }),
         ]);
         const totalVendido = Number(vendasAgg._sum.valorTotal ?? 0);
         const numeroVendas = vendasAgg._count;
@@ -53,6 +54,7 @@ let RelatoriosService = class RelatoriosService {
             ticketMedio: Number((numeroVendas > 0 ? totalVendido / numeroVendas : 0).toFixed(2)),
             totalRecebido: Number(totalRecebido.toFixed(2)),
             saldoTotalEmAberto,
+            totalClientesAtivos,
             produtosMaisVendidos,
             maioresDevedores,
         };

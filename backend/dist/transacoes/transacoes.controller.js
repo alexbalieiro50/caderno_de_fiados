@@ -31,6 +31,9 @@ let TransacoesController = class TransacoesController {
     listarExtrato(comercianteId, clienteId) {
         return this.transacoesService.listarExtrato(comercianteId, clienteId);
     }
+    buscarPorId(comercianteId, id) {
+        return this.transacoesService.buscarPorId(comercianteId, id);
+    }
 };
 exports.TransacoesController = TransacoesController;
 __decorate([
@@ -57,6 +60,14 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", void 0)
 ], TransacoesController.prototype, "listarExtrato", null);
+__decorate([
+    (0, common_1.Get)(":id"),
+    __param(0, (0, comerciante_atual_decorator_1.ComercianteAtual)()),
+    __param(1, (0, common_1.Param)("id", common_1.ParseUUIDPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", void 0)
+], TransacoesController.prototype, "buscarPorId", null);
 exports.TransacoesController = TransacoesController = __decorate([
     (0, common_1.Controller)("transacoes"),
     (0, common_1.UseGuards)((0, passport_1.AuthGuard)("jwt")),

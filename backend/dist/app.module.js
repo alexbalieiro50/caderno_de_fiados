@@ -9,6 +9,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppModule = void 0;
 const common_1 = require("@nestjs/common");
 const config_1 = require("@nestjs/config");
+const throttler_1 = require("@nestjs/throttler");
+const core_1 = require("@nestjs/core");
 const clientes_module_1 = require("./clientes/clientes.module");
 const produtos_module_1 = require("./produtos/produtos.module");
 const transacoes_module_1 = require("./transacoes/transacoes.module");
@@ -21,12 +23,14 @@ exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
             config_1.ConfigModule.forRoot({ isGlobal: true }),
+            throttler_1.ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
             auth_module_1.AuthModule,
             clientes_module_1.ClientesModule,
             produtos_module_1.ProdutosModule,
             transacoes_module_1.TransacoesModule,
             relatorios_module_1.RelatoriosModule,
         ],
+        providers: [{ provide: core_1.APP_GUARD, useClass: throttler_1.ThrottlerGuard }],
     })
 ], AppModule);
 //# sourceMappingURL=app.module.js.map

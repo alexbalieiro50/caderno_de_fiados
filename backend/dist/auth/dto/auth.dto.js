@@ -25,7 +25,8 @@ __decorate([
 ], RegistrarComercianteDto.prototype, "email", void 0);
 __decorate([
     (0, class_validator_1.IsString)(),
-    (0, class_validator_1.MinLength)(6),
+    (0, class_validator_1.MinLength)(8),
+    (0, class_validator_1.Matches)(/(?=.*[a-zA-Z])(?=.*\d)/, { message: "A senha precisa ter pelo menos uma letra e um número." }),
     __metadata("design:type", String)
 ], RegistrarComercianteDto.prototype, "senha", void 0);
 __decorate([
@@ -52,16 +53,18 @@ __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
+    (0, class_validator_1.MaxLength)(120),
     __metadata("design:type", String)
 ], AtualizarPerfilDto.prototype, "nomeLoja", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.Matches)(/^\d{10,11}$/, { message: "Telefone deve conter 10 ou 11 dígitos (com DDD), só números." }),
     __metadata("design:type", String)
 ], AtualizarPerfilDto.prototype, "telefone", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(140),
     __metadata("design:type", String)
 ], AtualizarPerfilDto.prototype, "chavePix", void 0);
 //# sourceMappingURL=auth.dto.js.map

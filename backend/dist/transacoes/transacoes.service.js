@@ -23,24 +23,35 @@ let TransacoesService = class TransacoesService {
             throw new common_1.BadRequestException("A comanda precisa ter ao menos um item.");
         }
         const valorTotal = dto.itens.reduce((soma, item) => soma + item.quantidade * item.precoUnitario, 0);
-        return this.prisma.transacao.create({
-            data: {
-                comercianteId,
-                clienteId: dto.clienteId,
-                tipo: client_1.TipoTransacao.COMPRA,
-                valorTotal: new client_1.Prisma.Decimal(valorTotal.toFixed(2)),
-                observacao: dto.observacao,
-                itens: {
-                    create: dto.itens.map((item) => ({
-                        produtoId: item.produtoId ?? null,
-                        descricao: item.descricao,
-                        quantidade: new client_1.Prisma.Decimal(item.quantidade),
-                        precoUnitario: new client_1.Prisma.Decimal(item.precoUnitario.toFixed(2)),
-                        subtotal: new client_1.Prisma.Decimal((item.quantidade * item.precoUnitario).toFixed(2)),
-                    })),
+        return this.prisma.$transaction(async (tx) => {
+            const transacao = await tx.transacao.create({
+                data: {
+                    comercianteId,
+                    clienteId: dto.clienteId,
+                    tipo: client_1.TipoTransacao.COMPRA,
+                    valorTotal: new client_1.Prisma.Decimal(valorTotal.toFixed(2)),
+                    observacao: dto.observacao,
+                    itens: {
+                        create: dto.itens.map((item) => ({
+                            produtoId: item.produtoId ?? null,
+                            descricao: item.descricao,
+                            quantidade: new client_1.Prisma.Decimal(item.quantidade),
+                            precoUnitario: new client_1.Prisma.Decimal(item.precoUnitario.toFixed(2)),
+                            subtotal: new client_1.Prisma.Decimal((item.quantidade * item.precoUnitario).toFixed(2)),
+                        })),
+                    },
                 },
-            },
-            include: { itens: true },
+                include: { itens: true },
+            });
+            for (const item of dto.itens) {
+                if (!item.produtoId)
+                    continue;
+                await tx.produto.update({
+                    where: { id: item.produtoId },
+                    data: { estoque: { decrement: Math.round(item.quantidade) } },
+                });
+            }
+            return transacao;
         });
     }
     async criarPagamento(comercianteId, dto) {
@@ -80,6 +91,15 @@ let TransacoesService = class TransacoesService {
             include: { itens: true },
             orderBy: { createdAt: "desc" },
         });
+    }
+    async buscarPorId(comercianteId, transacaoId) {
+        const transacao = await this.prisma.transacao.findFirst({
+            where: { id: transacaoId, comercianteId },
+            include: { itens: true, cliente: { select: { nome: true } } },
+        });
+        if (!transacao)
+            throw new common_1.NotFoundException("Transação não encontrada.");
+        return transacao;
     }
     async garantirClienteDoComerciante(comercianteId, clienteId) {
         const cliente = await this.prisma.cliente.findFirst({

@@ -58,5 +58,28 @@ export declare class TransacoesService {
         valorTotal: Prisma.Decimal;
         formaPagamento: import(".prisma/client").$Enums.FormaPagamento | null;
     })[]>;
+    buscarPorId(comercianteId: string, transacaoId: string): Promise<{
+        cliente: {
+            nome: string;
+        };
+        itens: {
+            id: string;
+            produtoId: string | null;
+            descricao: string;
+            quantidade: Prisma.Decimal;
+            precoUnitario: Prisma.Decimal;
+            subtotal: Prisma.Decimal;
+            transacaoId: string;
+        }[];
+    } & {
+        observacao: string | null;
+        id: string;
+        createdAt: Date;
+        comercianteId: string;
+        clienteId: string;
+        tipo: import(".prisma/client").$Enums.TipoTransacao;
+        valorTotal: Prisma.Decimal;
+        formaPagamento: import(".prisma/client").$Enums.FormaPagamento | null;
+    }>;
     private garantirClienteDoComerciante;
 }

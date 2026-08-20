@@ -19,6 +19,7 @@ export interface ResumoFinanceiro {
     ticketMedio: number;
     totalRecebido: number;
     saldoTotalEmAberto: number;
+    totalClientesAtivos: number;
     produtosMaisVendidos: ProdutoMaisVendido[];
     maioresDevedores: ClienteDevedor[];
 }

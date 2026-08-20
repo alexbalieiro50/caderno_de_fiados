@@ -30,6 +30,12 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], CriarProdutoDto.prototype, "codigoBarras", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], CriarProdutoDto.prototype, "estoque", void 0);
 class AtualizarProdutoDto {
 }
 exports.AtualizarProdutoDto = AtualizarProdutoDto;
@@ -51,4 +57,10 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], AtualizarProdutoDto.prototype, "codigoBarras", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], AtualizarProdutoDto.prototype, "estoque", void 0);
 //# sourceMappingURL=produto.dto.js.map

@@ -1,23 +1,34 @@
 import { PartialType } from "@nestjs/mapped-types";
-import { IsOptional, IsString, IsNotEmpty, MaxLength } from "class-validator";
+import {
+  IsOptional,
+  IsString,
+  IsNotEmpty,
+  Matches,
+  MaxLength,
+} from "class-validator";
 
 export class CriarClienteDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
-  nome: string;
+  nome!: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(60)
   apelido?: string;
 
+  // Só dígitos, 10 (fixo+DDD) ou 11 (celular+DDD) — o frontend já envia limpo,
+  // mas nunca confiamos só no frontend: alguém pode chamar a API direto.
   @IsOptional()
-  @IsString()
+  @Matches(/^\d{10,11}$/, {
+    message: "Telefone deve conter 10 ou 11 dígitos (com DDD), só números.",
+  })
   telefone?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   observacao?: string;
 }
 

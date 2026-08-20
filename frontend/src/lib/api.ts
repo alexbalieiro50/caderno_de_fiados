@@ -20,7 +20,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     // fetch rejeita a Promise (não devolve resposta HTTP nenhuma) quando o
     // servidor está fora do ar, sem CORS configurado, ou sem internet —
     // isso é bem diferente de um erro HTTP normal (404, 500 etc).
-    throw new Error("Não foi possível conectar ao servidor. Verifique se o backend está rodando.");
+    throw new Error(
+      "Não foi possível conectar ao servidor. Verifique se o backend está rodando.",
+    );
   }
 
   if (!res.ok) {
@@ -42,9 +44,13 @@ export interface Produto {
 }
 
 /** Busca produto pelo código de barras lido no scanner. Retorna null se não existir. */
-export async function buscarProdutoPorCodigoBarras(codigo: string): Promise<Produto | null> {
+export async function buscarProdutoPorCodigoBarras(
+  codigo: string,
+): Promise<Produto | null> {
   try {
-    return await request<Produto>(`/produtos/codigo/${encodeURIComponent(codigo)}`);
+    return await request<Produto>(
+      `/produtos/codigo/${encodeURIComponent(codigo)}`,
+    );
   } catch {
     return null; // 404 esperado quando produto não existe ainda
   }
@@ -56,7 +62,10 @@ export async function criarProduto(dados: {
   codigoBarras?: string;
   estoque?: number;
 }): Promise<Produto> {
-  return request<Produto>("/produtos", { method: "POST", body: JSON.stringify(dados) });
+  return request<Produto>("/produtos", {
+    method: "POST",
+    body: JSON.stringify(dados),
+  });
 }
 
 export async function listarProdutos(busca?: string): Promise<Produto[]> {
@@ -70,9 +79,17 @@ export async function buscarProdutoPorId(produtoId: string): Promise<Produto> {
 
 export async function atualizarProduto(
   produtoId: string,
-  dados: Partial<{ nome: string; preco: number; codigoBarras: string; estoque: number }>
+  dados: Partial<{
+    nome: string;
+    preco: number;
+    codigoBarras: string;
+    estoque: number;
+  }>,
 ): Promise<Produto> {
-  return request<Produto>(`/produtos/${produtoId}`, { method: "PATCH", body: JSON.stringify(dados) });
+  return request<Produto>(`/produtos/${produtoId}`, {
+    method: "PATCH",
+    body: JSON.stringify(dados),
+  });
 }
 
 export async function removerProduto(produtoId: string): Promise<void> {
@@ -106,7 +123,10 @@ export async function criarTransacaoCompra(payload: {
   clienteId: string;
   itens: ItemCompraPayload[];
 }): Promise<TransacaoCriada> {
-  return request<TransacaoCriada>("/transacoes/compra", { method: "POST", body: JSON.stringify(payload) });
+  return request<TransacaoCriada>("/transacoes/compra", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function registrarPagamento(payload: {
@@ -114,10 +134,15 @@ export async function registrarPagamento(payload: {
   valor: number;
   formaPagamento: "DINHEIRO" | "PIX" | "CARTAO" | "OUTRO";
 }): Promise<{ transacao: TransacaoCriada; saldoAtual: number }> {
-  return request(`/transacoes/pagamento`, { method: "POST", body: JSON.stringify(payload) });
+  return request(`/transacoes/pagamento`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
-export async function buscarSaldoCliente(clienteId: string): Promise<{ saldo: number }> {
+export async function buscarSaldoCliente(
+  clienteId: string,
+): Promise<{ saldo: number }> {
   return request(`/clientes/${clienteId}/saldo`);
 }
 
@@ -148,8 +173,17 @@ export interface TransacaoView {
 }
 
 /** Histórico completo do cliente (compras + pagamentos), mais recente primeiro. */
-export async function listarExtratoCliente(clienteId: string): Promise<TransacaoView[]> {
+export async function listarExtratoCliente(
+  clienteId: string,
+): Promise<TransacaoView[]> {
   return request<TransacaoView[]>(`/transacoes/cliente/${clienteId}`);
+}
+
+/** Detalhe de uma única transação (usado na tela de detalhe da compra) */
+export async function buscarTransacaoPorId(
+  transacaoId: string,
+): Promise<TransacaoView> {
+  return request<TransacaoView>(`/transacoes/${transacaoId}`);
 }
 
 export interface ClienteComSaldo {
@@ -161,7 +195,9 @@ export interface ClienteComSaldo {
 }
 
 /** Lista clientes com saldo já calculado; `busca` ativa a busca fuzzy no backend. */
-export async function listarClientes(busca?: string): Promise<ClienteComSaldo[]> {
+export async function listarClientes(
+  busca?: string,
+): Promise<ClienteComSaldo[]> {
   const query = busca ? `?busca=${encodeURIComponent(busca)}` : "";
   return request<ClienteComSaldo[]>(`/clientes${query}`);
 }
@@ -172,14 +208,25 @@ export async function criarCliente(dados: {
   telefone?: string;
   observacao?: string;
 }): Promise<Cliente> {
-  return request<Cliente>("/clientes", { method: "POST", body: JSON.stringify(dados) });
+  return request<Cliente>("/clientes", {
+    method: "POST",
+    body: JSON.stringify(dados),
+  });
 }
 
 export async function atualizarCliente(
   clienteId: string,
-  dados: Partial<{ nome: string; apelido: string; telefone: string; observacao: string }>
+  dados: Partial<{
+    nome: string;
+    apelido: string;
+    telefone: string;
+    observacao: string;
+  }>,
 ): Promise<Cliente> {
-  return request<Cliente>(`/clientes/${clienteId}`, { method: "PATCH", body: JSON.stringify(dados) });
+  return request<Cliente>(`/clientes/${clienteId}`, {
+    method: "PATCH",
+    body: JSON.stringify(dados),
+  });
 }
 
 export async function removerCliente(clienteId: string): Promise<void> {
@@ -199,9 +246,12 @@ export async function buscarPerfil(): Promise<PerfilComerciante> {
 }
 
 export async function atualizarPerfil(
-  dados: Partial<{ nomeLoja: string; telefone: string; chavePix: string }>
+  dados: Partial<{ nomeLoja: string; telefone: string; chavePix: string }>,
 ): Promise<PerfilComerciante> {
-  return request<PerfilComerciante>("/auth/me", { method: "PATCH", body: JSON.stringify(dados) });
+  return request<PerfilComerciante>("/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify(dados),
+  });
 }
 
 export interface ProdutoMaisVendido {
@@ -223,11 +273,15 @@ export interface ResumoFinanceiro {
   ticketMedio: number;
   totalRecebido: number;
   saldoTotalEmAberto: number;
+  totalClientesAtivos: number;
   produtosMaisVendidos: ProdutoMaisVendido[];
   maioresDevedores: ClienteDevedor[];
 }
 
-export async function buscarResumoFinanceiro(dataInicio: Date, dataFim: Date): Promise<ResumoFinanceiro> {
+export async function buscarResumoFinanceiro(
+  dataInicio: Date,
+  dataFim: Date,
+): Promise<ResumoFinanceiro> {
   const query = `?dataInicio=${dataInicio.toISOString()}&dataFim=${dataFim.toISOString()}`;
   return request<ResumoFinanceiro>(`/relatorios/resumo${query}`);
 }

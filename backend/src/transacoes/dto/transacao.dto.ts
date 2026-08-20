@@ -19,25 +19,25 @@ export class ItemCompraDto {
 
   @IsString()
   @IsNotEmpty()
-  descricao: string;
+  descricao!: string;
 
   @IsNumber()
   @IsPositive()
-  quantidade: number;
+  quantidade!: number;
 
   @IsNumber()
   @IsPositive()
-  precoUnitario: number;
+  precoUnitario!: number;
 }
 
 export class CriarCompraDto {
   @IsUUID()
-  clienteId: string;
+  clienteId!: string;
 
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ItemCompraDto)
-  itens: ItemCompraDto[];
+  itens!: ItemCompraDto[];
 
   @IsOptional()
   @IsString()
@@ -46,14 +46,14 @@ export class CriarCompraDto {
 
 export class CriarPagamentoDto {
   @IsUUID()
-  clienteId: string;
+  clienteId!: string;
 
   @IsNumber()
   @IsPositive()
-  valor: number;
+  valor!: number;
 
   @IsEnum(FormaPagamento)
-  formaPagamento: FormaPagamento;
+  formaPagamento!: FormaPagamento;
 
   @IsOptional()
   @IsString()

@@ -35,6 +35,7 @@ let ProdutosService = class ProdutosService {
                 nome: dto.nome,
                 codigoBarras: dto.codigoBarras ?? null,
                 preco: new client_1.Prisma.Decimal(dto.preco.toFixed(2)),
+                estoque: dto.estoque ?? 0,
             },
         });
     }
@@ -43,13 +44,17 @@ let ProdutosService = class ProdutosService {
             where: {
                 comercianteId,
                 ativo: true,
-                ...(termoBusca ? { nome: { contains: termoBusca, mode: "insensitive" } } : {}),
+                ...(termoBusca
+                    ? { nome: { contains: termoBusca, mode: "insensitive" } }
+                    : {}),
             },
             orderBy: { nome: "asc" },
         });
     }
     async buscarPorId(comercianteId, produtoId) {
-        const produto = await this.prisma.produto.findFirst({ where: { id: produtoId, comercianteId } });
+        const produto = await this.prisma.produto.findFirst({
+            where: { id: produtoId, comercianteId },
+        });
         if (!produto)
             throw new common_1.NotFoundException("Produto não encontrado.");
         return produto;
@@ -58,7 +63,11 @@ let ProdutosService = class ProdutosService {
         await this.buscarPorId(comercianteId, produtoId);
         if (dto.codigoBarras) {
             const conflito = await this.prisma.produto.findFirst({
-                where: { comercianteId, codigoBarras: dto.codigoBarras, id: { not: produtoId } },
+                where: {
+                    comercianteId,
+                    codigoBarras: dto.codigoBarras,
+                    id: { not: produtoId },
+                },
             });
             if (conflito)
                 throw new common_1.ConflictException("Já existe outro produto com esse código de barras.");
@@ -67,14 +76,22 @@ let ProdutosService = class ProdutosService {
             where: { id: produtoId },
             data: {
                 ...(dto.nome !== undefined ? { nome: dto.nome } : {}),
-                ...(dto.codigoBarras !== undefined ? { codigoBarras: dto.codigoBarras } : {}),
-                ...(dto.preco !== undefined ? { preco: new client_1.Prisma.Decimal(dto.preco.toFixed(2)) } : {}),
+                ...(dto.codigoBarras !== undefined
+                    ? { codigoBarras: dto.codigoBarras }
+                    : {}),
+                ...(dto.preco !== undefined
+                    ? { preco: new client_1.Prisma.Decimal(dto.preco.toFixed(2)) }
+                    : {}),
+                ...(dto.estoque !== undefined ? { estoque: dto.estoque } : {}),
             },
         });
     }
     async remover(comercianteId, produtoId) {
         await this.buscarPorId(comercianteId, produtoId);
-        return this.prisma.produto.update({ where: { id: produtoId }, data: { ativo: false } });
+        return this.prisma.produto.update({
+            where: { id: produtoId },
+            data: { ativo: false },
+        });
     }
 };
 exports.ProdutosService = ProdutosService;

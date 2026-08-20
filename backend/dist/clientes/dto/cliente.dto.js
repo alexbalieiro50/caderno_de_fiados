@@ -29,12 +29,15 @@ __decorate([
 ], CriarClienteDto.prototype, "apelido", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.Matches)(/^\d{10,11}$/, {
+        message: "Telefone deve conter 10 ou 11 dígitos (com DDD), só números.",
+    }),
     __metadata("design:type", String)
 ], CriarClienteDto.prototype, "telefone", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(500),
     __metadata("design:type", String)
 ], CriarClienteDto.prototype, "observacao", void 0);
 class AtualizarClienteDto extends (0, mapped_types_1.PartialType)(CriarClienteDto) {

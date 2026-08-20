@@ -1,20 +1,34 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, MaxLength } from "class-validator";
+import {
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsPositive,
+  IsString,
+  Min,
+  MaxLength,
+} from "class-validator";
 
 export class CriarProdutoDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
-  nome: string;
+  nome!: string;
 
   @IsNumber()
   @IsPositive()
-  preco: number;
+  preco!: number;
 
   // Opcional: produtos de granel (ex: "Feijão a granel") não têm código de barras.
   // Cadastrados manualmente pelo catálogo, em vez de via scanner.
   @IsOptional()
   @IsString()
   codigoBarras?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  estoque?: number;
 }
 
 export class AtualizarProdutoDto {
@@ -32,4 +46,9 @@ export class AtualizarProdutoDto {
   @IsOptional()
   @IsString()
   codigoBarras?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  estoque?: number;
 }

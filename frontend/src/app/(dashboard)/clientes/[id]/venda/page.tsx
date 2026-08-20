@@ -15,7 +15,14 @@
 import { useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Trash2, Plus, Minus, ScanLine, PackagePlus } from "lucide-react";
+import {
+  Trash2,
+  Plus,
+  Minus,
+  ScanLine,
+  PackagePlus,
+  ArrowLeft,
+} from "lucide-react";
 
 import { BarcodeScanner } from "@/components/scanner/BarcodeScanner";
 import { ModalCadastroRapido } from "@/components/scanner/ModalCadastroRapido";
@@ -28,10 +35,8 @@ import {
   criarTransacaoCompra,
   buscarClientePorId,
   buscarPerfil,
-  buscarSaldoCliente,
 } from "@/lib/api";
 import { formatarMoeda } from "@/lib/formatters";
-import { gerarComprovanteVenda } from "@/lib/pdf";
 import { toast } from "@/components/ui/use-toast";
 import { mensagemErro } from "@/lib/utils";
 
@@ -51,24 +56,35 @@ export default function VendaFiadoPage() {
   } = useComandaStore();
 
   const [scannerPausado, setScannerPausado] = useState(false);
-  const [codigoNaoEncontrado, setCodigoNaoEncontrado] = useState<string | null>(null);
+  const [codigoNaoEncontrado, setCodigoNaoEncontrado] = useState<string | null>(
+    null,
+  );
   const [modalItemAvulsoAberto, setModalItemAvulsoAberto] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [nomeLoja, setNomeLoja] = useState("Minha loja");
   // Destaca visualmente o item que acabou de entrar na comanda (além do toast) —
   // o comerciante costuma olhar pra lista, não pro cantinho onde o toast aparece.
-  const [itemRecemAdicionado, setItemRecemAdicionado] = useState<string | null>(null);
+  const [itemRecemAdicionado, setItemRecemAdicionado] = useState<string | null>(
+    null,
+  );
 
   // Carrega o cliente de verdade (nome real, não mais um placeholder) e o nome da loja,
   // que vai ser usado no cabeçalho do comprovante gerado ao final da venda
   useEffect(() => {
     async function carregar() {
       try {
-        const [cliente, perfil] = await Promise.all([buscarClientePorId(clienteId), buscarPerfil()]);
+        const [cliente, perfil] = await Promise.all([
+          buscarClientePorId(clienteId),
+          buscarPerfil(),
+        ]);
         selecionarCliente(clienteId, cliente.nome);
         setNomeLoja(perfil.nomeLoja);
       } catch (err) {
-        toast({ title: "Erro ao carregar cliente", description: mensagemErro(err), variant: "destructive" });
+        toast({
+          title: "Erro ao carregar cliente",
+          description: mensagemErro(err),
+          variant: "destructive",
+        });
       }
     }
     carregar();
@@ -97,21 +113,33 @@ export default function VendaFiadoPage() {
           setCodigoNaoEncontrado(codigo);
         }
       } catch (err) {
-        toast({ title: "Erro ao buscar produto", description: mensagemErro(err), variant: "destructive" });
+        toast({
+          title: "Erro ao buscar produto",
+          description: mensagemErro(err),
+          variant: "destructive",
+        });
       } finally {
         setScannerPausado(false);
       }
     },
-    [adicionarItem]
+    [adicionarItem],
   );
 
   /** Pisca uma borda no item por 1.2s — feedback visual além do toast, que é fácil de não notar */
   const destacarItem = (idTemp: string) => {
     setItemRecemAdicionado(idTemp);
-    setTimeout(() => setItemRecemAdicionado((atual) => (atual === idTemp ? null : atual)), 1200);
+    setTimeout(
+      () =>
+        setItemRecemAdicionado((atual) => (atual === idTemp ? null : atual)),
+      1200,
+    );
   };
 
-  const handleSalvarProdutoNovo = async (dados: { nome: string; preco: number; codigoBarras: string }) => {
+  const handleSalvarProdutoNovo = async (dados: {
+    nome: string;
+    preco: number;
+    codigoBarras: string;
+  }) => {
     try {
       const produtoCriado = await criarProduto(dados);
       const idTemp = adicionarItem({
@@ -123,7 +151,11 @@ export default function VendaFiadoPage() {
       destacarItem(idTemp);
       setCodigoNaoEncontrado(null);
     } catch (err) {
-      toast({ title: "Erro ao cadastrar produto", description: mensagemErro(err), variant: "destructive" });
+      toast({
+        title: "Erro ao cadastrar produto",
+        description: mensagemErro(err),
+        variant: "destructive",
+      });
       // Repropaga para o ModalCadastroRapido saber que falhou e manter o modal aberto
       // (senão ele acha que deu certo, limpa os campos e fecha sozinho)
       throw err;
@@ -144,39 +176,48 @@ export default function VendaFiadoPage() {
         })),
       });
 
-      // Busca o saldo atualizado pra mostrar no rodapé do comprovante — não é crítico
-      // (a venda já foi salva), então se essa chamada falhar o comprovante ainda sai, só sem essa linha
-      let saldoAposCompra: number | undefined;
-      try {
-        const { saldo } = await buscarSaldoCliente(clienteId);
-        saldoAposCompra = saldo;
-      } catch {
-        // segue sem o saldo no comprovante
-      }
-
-      gerarComprovanteVenda({
-        nomeLoja,
-        nomeCliente: clienteNome ?? "Cliente",
-        itens,
-        saldoAposCompra,
-      });
-
-      toast({ title: "Fiado lançado com sucesso!", description: "Comprovante baixado." });
+      // O comprovante NÃO baixa mais automaticamente — fica disponível sob demanda
+      // na tela de detalhe da compra (clicando na transação no histórico do cliente).
+      toast({ title: "Fiado lançado com sucesso!" });
       limparComanda();
       router.push(`/clientes/${clienteId}`); // volta pro extrato do cliente
     } catch (err) {
-      toast({ title: "Erro ao lançar fiado", description: mensagemErro(err), variant: "destructive" });
+      toast({
+        title: "Erro ao lançar fiado",
+        description: mensagemErro(err),
+        variant: "destructive",
+      });
     } finally {
       setConfirmando(false);
     }
   };
 
+  const handleCancelar = () => {
+    if (itens.length > 0) {
+      const confirmado = window.confirm(
+        "Você tem itens escaneados nesta comanda. Se sair agora, eles serão perdidos. Cancelar mesmo assim?",
+      );
+      if (!confirmado) return;
+    }
+    limparComanda();
+    router.push(`/clientes/${clienteId}`);
+  };
+
   return (
     <div className="flex flex-col min-h-dvh bg-neutral-50">
       {/* Cabeçalho fixo com o cliente selecionado */}
-      <header className="sticky top-0 z-10 bg-white border-b px-4 py-3">
-        <p className="text-xs text-muted-foreground">Lançando fiado para</p>
-        <h1 className="text-lg font-bold truncate">{clienteNome}</h1>
+      <header className="sticky top-0 z-10 bg-white border-b px-4 py-3 flex items-center gap-3">
+        <button
+          onClick={handleCancelar}
+          className="p-1 -ml-1 shrink-0"
+          aria-label="Cancelar venda e voltar"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">Lançando fiado para</p>
+          <h1 className="text-lg font-bold truncate">{clienteNome}</h1>
+        </div>
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 py-4 space-y-4 pb-40">
@@ -189,7 +230,13 @@ export default function VendaFiadoPage() {
           <BarcodeScanner
             onDetected={handleCodigoDetectado}
             paused={scannerPausado}
-            onError={(msg) => toast({ title: "Câmera indisponível", description: msg, variant: "destructive" })}
+            onError={(msg) =>
+              toast({
+                title: "Câmera indisponível",
+                description: msg,
+                variant: "destructive",
+              })
+            }
           />
         </section>
 
@@ -205,10 +252,14 @@ export default function VendaFiadoPage() {
 
         {/* Lista de itens da comanda atual */}
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-neutral-700">Itens ({itens.length})</h2>
+          <h2 className="text-sm font-semibold text-neutral-700">
+            Itens ({itens.length})
+          </h2>
 
           {itens.length === 0 && (
-            <p className="text-sm text-neutral-400 text-center py-8">Nenhum item escaneado ainda.</p>
+            <p className="text-sm text-neutral-400 text-center py-8">
+              Nenhum item escaneado ainda.
+            </p>
           )}
 
           {itens.map((item) => (
@@ -230,14 +281,20 @@ export default function VendaFiadoPage() {
               <div className="flex items-center gap-2">
                 <button
                   className="w-7 h-7 flex items-center justify-center rounded-full bg-neutral-100 active:scale-90 transition"
-                  onClick={() => alterarQuantidade(item.idTemp, item.quantidade - 1)}
+                  onClick={() =>
+                    alterarQuantidade(item.idTemp, item.quantidade - 1)
+                  }
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-6 text-center text-sm font-medium">{item.quantidade}</span>
+                <span className="w-6 text-center text-sm font-medium">
+                  {item.quantidade}
+                </span>
                 <button
                   className="w-7 h-7 flex items-center justify-center rounded-full bg-neutral-100 active:scale-90 transition"
-                  onClick={() => alterarQuantidade(item.idTemp, item.quantidade + 1)}
+                  onClick={() =>
+                    alterarQuantidade(item.idTemp, item.quantidade + 1)
+                  }
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
@@ -281,13 +338,19 @@ export default function VendaFiadoPage() {
       )}
 
       <ModalItemAvulso
-        aberto={modalItemAvulsoAberto}
-        onFechar={() => setModalItemAvulsoAberto(false)}
-        onAdicionar={(descricao, preco) => {
-          adicionarItem({ produtoId: null, descricao, quantidade: 1, precoUnitario: preco });
-          setModalItemAvulsoAberto(false);
-        }}
-      />
+  aberto={modalItemAvulsoAberto}
+  onFechar={() => setModalItemAvulsoAberto(false)}
+  onAdicionar={(descricao, preco = 0) => {
+    const idTemp = adicionarItem({
+      produtoId: null,      // null pois é um item avulso
+      descricao: descricao, // a string que veio do modal
+      quantidade: 1,
+      precoUnitario: preco,
+    });
+    destacarItem(idTemp);
+    setModalItemAvulsoAberto(false);
+  }}
+/>
     </div>
   );
 }

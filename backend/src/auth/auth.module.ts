@@ -5,12 +5,13 @@ import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { JwtStrategy } from "./strategies/jwt.strategy";
 import { PrismaService } from "../prisma/prisma.service";
+import { obterJwtSecret } from "../jwt-secret";
 
 @Module({
   imports: [
     PassportModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET ?? "troque-esta-chave-em-producao",
+      secret: obterJwtSecret(),
       signOptions: { expiresIn: "7d" }, // comerciante fica logado por bastante tempo no celular
     }),
   ],

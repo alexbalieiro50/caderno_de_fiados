@@ -16,13 +16,22 @@ export default function LoginPage() {
   const [nomeLoja, setNomeLoja] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [confirmarSenha, setConfirmarSenha] = useState("");
   const [carregando, setCarregando] = useState(false);
 
+  const senhasConferem = modo === "login" || senha === confirmarSenha;
+
   const handleSubmit = async () => {
+    if (modo === "cadastro" && senha !== confirmarSenha) {
+      toast({ title: "As senhas não são iguais", variant: "destructive" });
+      return;
+    }
+
     setCarregando(true);
     try {
       const rota = modo === "login" ? "/auth/login" : "/auth/registrar";
-      const body = modo === "login" ? { email, senha } : { nomeLoja, email, senha };
+      const body =
+        modo === "login" ? { email, senha } : { nomeLoja, email, senha };
 
       const res = await fetch(`${API_URL}${rota}`, {
         method: "POST",
@@ -54,7 +63,9 @@ export default function LoginPage() {
       <div className="mb-8 text-center">
         <h1 className="text-2xl font-bold">Fiado Digital</h1>
         <p className="text-sm text-neutral-500 mt-1">
-          {modo === "login" ? "Entre para continuar" : "Crie a conta da sua loja"}
+          {modo === "login"
+            ? "Entre para continuar"
+            : "Crie a conta da sua loja"}
         </p>
       </div>
 
@@ -91,23 +102,59 @@ export default function LoginPage() {
             onChange={(e) => setSenha(e.target.value)}
             placeholder="••••••"
           />
+          {modo === "cadastro" && (
+            <p className="text-xs text-neutral-400">
+              Mínimo 8 caracteres, com letra e número.
+            </p>
+          )}
         </div>
+
+        {modo === "cadastro" && (
+          <div className="space-y-1.5">
+            <Label htmlFor="confirmarSenha">Confirmar senha</Label>
+            <Input
+              id="confirmarSenha"
+              type="password"
+              value={confirmarSenha}
+              onChange={(e) => setConfirmarSenha(e.target.value)}
+              placeholder="••••••"
+            />
+            {confirmarSenha.length > 0 && !senhasConferem && (
+              <p className="text-xs text-red-600">As senhas não são iguais.</p>
+            )}
+          </div>
+        )}
       </div>
 
       <Button
         size="lg"
         className="w-full h-14 text-base font-semibold rounded-xl mt-6"
-        disabled={carregando || !email || !senha || (modo === "cadastro" && !nomeLoja)}
+        disabled={
+          carregando ||
+          !email ||
+          !senha ||
+          !senhasConferem ||
+          (modo === "cadastro" && (!nomeLoja || !confirmarSenha))
+        }
         onClick={handleSubmit}
       >
-        {carregando ? "Aguarde..." : modo === "login" ? "Entrar" : "Criar conta"}
+        {carregando
+          ? "Aguarde..."
+          : modo === "login"
+            ? "Entrar"
+            : "Criar conta"}
       </Button>
 
       <button
-        onClick={() => setModo(modo === "login" ? "cadastro" : "login")}
+        onClick={() => {
+          setModo(modo === "login" ? "cadastro" : "login");
+          setConfirmarSenha("");
+        }}
         className="text-sm text-neutral-500 mt-4 text-center"
       >
-        {modo === "login" ? "Ainda não tem conta? Cadastre sua loja" : "Já tem conta? Entrar"}
+        {modo === "login"
+          ? "Ainda não tem conta? Cadastre sua loja"
+          : "Já tem conta? Entrar"}
       </button>
     </div>
   );

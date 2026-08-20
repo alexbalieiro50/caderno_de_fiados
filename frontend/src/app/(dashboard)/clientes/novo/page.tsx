@@ -10,6 +10,11 @@ import { Label } from "@/components/ui/label";
 import { criarCliente } from "@/lib/api";
 import { toast } from "@/components/ui/use-toast";
 import { mensagemErro } from "@/lib/utils";
+import {
+  formatarTelefoneInput,
+  apenasDigitos,
+  telefoneValido,
+} from "@/lib/formatters";
 
 export default function NovoClientePage() {
   const router = useRouter();
@@ -22,19 +27,30 @@ export default function NovoClientePage() {
 
   const handleSalvar = async () => {
     if (!nome.trim()) return;
+    if (telefone && !telefoneValido(telefone)) {
+      toast({
+        title: "Telefone inválido",
+        description: "Digite um número com DDD (10 ou 11 dígitos).",
+      });
+      return;
+    }
     setSalvando(true);
     try {
       const cliente = await criarCliente({
         nome: nome.trim(),
         apelido: apelido.trim() || undefined,
-        telefone: telefone.trim() || undefined,
+        telefone: telefone ? apenasDigitos(telefone) : undefined,
         observacao: observacao.trim() || undefined,
       });
       toast({ title: "Cliente cadastrado" });
       // Já leva direto para a tela de venda — fluxo comum é "cadastrar e já fiar"
       router.push(`/clientes/${cliente.id}`);
     } catch (err) {
-      toast({ title: "Erro ao cadastrar cliente", description: mensagemErro(err), variant: "destructive" });
+      toast({
+        title: "Erro ao cadastrar cliente",
+        description: mensagemErro(err),
+        variant: "destructive",
+      });
     } finally {
       setSalvando(false);
     }
@@ -43,7 +59,11 @@ export default function NovoClientePage() {
   return (
     <div className="flex flex-col min-h-dvh bg-neutral-50">
       <header className="sticky top-0 z-10 bg-white border-b px-4 py-3 flex items-center gap-3">
-        <button onClick={() => router.push("/clientes")} className="p-1 -ml-1" aria-label="Voltar">
+        <button
+          onClick={() => router.push("/clientes")}
+          className="p-1 -ml-1"
+          aria-label="Voltar"
+        >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <h1 className="text-lg font-bold">Novo cliente</h1>
@@ -52,7 +72,13 @@ export default function NovoClientePage() {
       <main className="flex-1 px-4 py-4 space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="nome">Nome *</Label>
-          <Input id="nome" autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome completo" />
+          <Input
+            id="nome"
+            autoFocus
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            placeholder="Nome completo"
+          />
         </div>
 
         <div className="space-y-1.5">
@@ -71,8 +97,8 @@ export default function NovoClientePage() {
             id="telefone"
             inputMode="tel"
             value={telefone}
-            onChange={(e) => setTelefone(e.target.value)}
-            placeholder="Com DDD, ex: 11999999999"
+            onChange={(e) => setTelefone(formatarTelefoneInput(e.target.value))}
+            placeholder="(11) 91234-5678"
           />
         </div>
 
