@@ -24,7 +24,30 @@ let TransacoesService = class TransacoesService {
         }
         const valorTotal = dto.itens.reduce((soma, item) => soma + item.quantidade * item.precoUnitario, 0);
         return this.prisma.$transaction(async (tx) => {
-            const transacao = await tx.transacao.create({
+            for (const item of dto.itens) {
+                if (!item.produtoId)
+                    continue;
+                const quantidadeInt = Math.round(item.quantidade);
+                const resultado = await tx.produto.updateMany({
+                    where: {
+                        id: item.produtoId,
+                        comercianteId,
+                        estoque: { gte: quantidadeInt },
+                    },
+                    data: { estoque: { decrement: quantidadeInt } },
+                });
+                if (resultado.count === 0) {
+                    const produto = await tx.produto.findFirst({
+                        where: { id: item.produtoId, comercianteId },
+                    });
+                    if (!produto) {
+                        throw new common_1.NotFoundException(`Produto "${item.descricao}" não encontrado no catálogo.`);
+                    }
+                    throw new common_1.BadRequestException(`Estoque insuficiente para "${produto.nome}": disponível ${produto.estoque}, foi pedido ${quantidadeInt}. ` +
+                        `Ajuste o estoque em Produtos ou reduza a quantidade.`);
+                }
+            }
+            return tx.transacao.create({
                 data: {
                     comercianteId,
                     clienteId: dto.clienteId,
@@ -43,15 +66,6 @@ let TransacoesService = class TransacoesService {
                 },
                 include: { itens: true },
             });
-            for (const item of dto.itens) {
-                if (!item.produtoId)
-                    continue;
-                await tx.produto.update({
-                    where: { id: item.produtoId },
-                    data: { estoque: { decrement: Math.round(item.quantidade) } },
-                });
-            }
-            return transacao;
         });
     }
     async criarPagamento(comercianteId, dto) {

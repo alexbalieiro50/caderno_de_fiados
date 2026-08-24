@@ -13,9 +13,11 @@ export class TransacoesService {
 
   /**
    * Lança uma nova compra fiado para o cliente.
-   * Cria a Transacao (tipo COMPRA) + seus ItensTransacao, e dá baixa no estoque
-   * de cada produto vendido — tudo numa única transação de banco (tudo ou nada).
-   * Itens avulsos (sem produtoId, ex: granel digitado na hora) não afetam estoque.
+   * Primeiro valida e reserva o estoque de cada item vinculado a um produto do
+   * catálogo (de forma atômica — sem risco de duas vendas simultâneas do mesmo
+   * produto "roubarem" a mesma unidade de estoque). Se faltar estoque de
+   * QUALQUER item, a venda inteira é cancelada, nada fica gravado pela metade.
+   * Itens avulsos (sem produtoId, ex: granel digitado na hora) não têm controle de estoque.
    */
   async criarCompra(comercianteId: string, dto: CriarCompraDto) {
     await this.garantirClienteDoComerciante(comercianteId, dto.clienteId);
@@ -30,7 +32,39 @@ export class TransacoesService {
     );
 
     return this.prisma.$transaction(async (tx) => {
-      const transacao = await tx.transacao.create({
+      // Reserva de estoque: UPDATE condicional (só desconta SE tiver estoque suficiente).
+      // updateMany com WHERE estoque >= quantidade é atômico no próprio Postgres —
+      // se count vier 0, o WHERE não bateu (ou não achou o produto, ou faltava estoque).
+      for (const item of dto.itens) {
+        if (!item.produtoId) continue; // item avulso/granel não tem controle de estoque
+
+        const quantidadeInt = Math.round(item.quantidade);
+        const resultado = await tx.produto.updateMany({
+          where: {
+            id: item.produtoId,
+            comercianteId,
+            estoque: { gte: quantidadeInt },
+          },
+          data: { estoque: { decrement: quantidadeInt } },
+        });
+
+        if (resultado.count === 0) {
+          const produto = await tx.produto.findFirst({
+            where: { id: item.produtoId, comercianteId },
+          });
+          if (!produto) {
+            throw new NotFoundException(
+              `Produto "${item.descricao}" não encontrado no catálogo.`,
+            );
+          }
+          throw new BadRequestException(
+            `Estoque insuficiente para "${produto.nome}": disponível ${produto.estoque}, foi pedido ${quantidadeInt}. ` +
+              `Ajuste o estoque em Produtos ou reduza a quantidade.`,
+          );
+        }
+      }
+
+      return tx.transacao.create({
         data: {
           comercianteId,
           clienteId: dto.clienteId,
@@ -51,20 +85,6 @@ export class TransacoesService {
         },
         include: { itens: true },
       });
-
-      // Baixa de estoque: só para itens vinculados a um produto do catálogo
-      // (itens avulsos/granel digitados na hora têm produtoId nulo e não entram aqui).
-      // decrement no Prisma é atômico no próprio banco — sem risco de race condition
-      // se duas vendas do mesmo produto acontecerem ao mesmo tempo.
-      for (const item of dto.itens) {
-        if (!item.produtoId) continue;
-        await tx.produto.update({
-          where: { id: item.produtoId },
-          data: { estoque: { decrement: Math.round(item.quantidade) } },
-        });
-      }
-
-      return transacao;
     });
   }
 
