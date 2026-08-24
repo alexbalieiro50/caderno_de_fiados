@@ -8,6 +8,7 @@
     "start:prod": "node dist/main",
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
+    "postinstall": "prisma generate",
     "test": "jest",
     "test:watch": "jest --watch"
   },
@@ -46,14 +47,8 @@
   "jest": {
     "rootDir": "src",
     "testEnvironment": "node",
-    "transform": {
-      "^.+\\.ts$": "ts-jest"
-    },
+    "transform": { "^.+\\.ts$": "ts-jest" },
     "testRegex": ".*\\.spec\\.ts$",
-    "moduleFileExtensions": [
-      "ts",
-      "js",
-      "json"
-    ]
+    "moduleFileExtensions": ["ts", "js", "json"]
   }
 }
